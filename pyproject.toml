@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools>=77.0.3", "wheel>=0.42.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.package-dir]
+"" = "src"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[project]
+name = "qrcode-gen"
+version = "0.1.0a1"
+authors = [
+    { name = "Nathan Peng", email = "nathan.peng@qq.com" }
+]
+description = "Dual-mode QR Code generator: CLI + GUI, support logo, SVG, transparent background & custom styles"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.9"
+keywords = ["qrcode", "qr-code", "二维码", "cli", "gui", "svg", "pillow"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Operating System :: OS Independent",
+    "Environment :: Console",
+    "Environment :: X11 Applications :: Qt"
+]
+dependencies = [
+    "qrcode[pil]>=7.4.0",
+    "Pillow>=10.0.0"
+]
+
+[project.optional-dependencies]
+gui = [
+    "PySide6>=6.5.0"
+]
+
+[project.scripts]
+qrcode-gen = "qrcode_gen.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/Nathan-Peng/qrcode-gen"
+Repository = "https://github.com/Nathan-Peng/qrcode-gen.git"
+"Bug Tracker" = "https://github.com/Nathan-Peng/qrcode-gen/issues"
