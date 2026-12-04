@@ -1,4 +1,4 @@
-# qrcode‑gen
+# qrcode-gen
 
 <p align="center">
   <a href="https://pypi.org/project/qrcode-gen/" target="_blank">
@@ -8,10 +8,9 @@
     <img src="https://img.shields.io/pypi/pyversions/qrcode-gen?style=for-the-badge" alt="Python Version">
   </a>
   <a href="LICENSE" target="_blank">
-    <img src="https://img.shields.io/github/license/Nathan-Peng/qrcode‑gen?style=for-the-badge" alt="License">
+    <img src="https://img.shields.io/github/license/Nathan-Peng/qrcode-gen?style=for-the-badge" alt="License">
   </a>
-  <a href="https://test.pypi.org/project/qrcode-gen/" target="_blank">
-  </a>
+  <a href="https://test.pypi.org/project/qrcode-gen/" target="_blank">TestPyPI</a>
 </p>
 
 ## 简体中文 | [English](https://github.com/Nathan-Peng/qrcode-gen/blob/main/README_EN.md)
@@ -55,8 +54,8 @@ qrcode-gen "https://example.com" -o output.png
 更多参数
 
 ```bash
-# 指定尺寸、边距
-qrcode-gen "Hello World" -o qr.png --size 300 --border 4
+# 每个二维码模块 8 像素，静区边框 4 个模块
+qrcode-gen "Hello World" -o qr.png --size 8 --border 4
 ```
 
 ### 作为 Python 库调用
@@ -86,7 +85,7 @@ main_gui()
 
 ```bash
 # 克隆仓库
-git clone https://github.com/你的用户名/qrcode-gen.git
+git clone https://github.com/Nathan-Peng/qrcode-gen.git
 cd qrcode-gen
 
 # 创建虚拟环境，安装开发依赖
@@ -112,10 +111,28 @@ twine check dist/*
 twine upload --repository testpypi dist/*
 ```
 
+上传后可从 TestPyPI 安装并检查版本与 CLI：
+
+```bash
+python -m pip install --index-url https://test.pypi.org/simple/ \
+  --extra-index-url https://pypi.org/simple/ "qrcode-gen==<version>"
+qrcode-gen --version
+```
+
+### 自动发布到 PyPI
+
+合并 PyPI 发布 workflow 后，发布 GitHub Release 会触发自动发布。Release 标签必须与
+`pyproject.toml` 中的版本一致，格式为 `v<version>`（例如 `v0.1.0a1`）。工作流会先运行
+测试、构建并检查发行包，全部通过后才通过 Trusted Publishing 发布到 PyPI。
+
+首次使用前，在 PyPI 项目设置中添加 Trusted Publisher，指定 GitHub 组织
+`Nathan-Peng`、仓库 `qrcode-gen`、workflow 文件 `publish-pypi.yml` 和 environment `pypi`。
+无需创建或保存 PyPI API token。
+
 ## 📝 发布提示
 
-> ⚠️ PyPI 版本号一旦上传不可复用，每次修改代码必须递增版本号。
-> 正式发布前请务必在 TestPyPI 完成全流程安装测试。
+> ⚠️ 已上传到 PyPI 的版本号不可复用。正式发布前请先在 TestPyPI 验证发行包，
+> 并确保每次正式发布都使用尚未发布过的新版本号。
 
 ## 📄 许可证
 
