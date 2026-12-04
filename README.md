@@ -65,7 +65,7 @@ qrcode-gen "Hello World" -o qr.png --size 300 --border 4
 import qrcode_gen
 
 # 生成二维码图片
-img = qrcode_gen.make_qr("https://example.com")
+img = qrcode_gen.generate("https://example.com", quiet=True)
 img.save("result.png")
 ```
 
@@ -96,8 +96,8 @@ venv\Scripts\activate
 # Linux/macOS
 source venv/bin/activate
 
-# 以可编辑模式安装项目
-pip install -e ".[gui]"
+# 以可编辑模式安装项目及测试依赖
+pip install -e ".[gui,test]"
 
 # 运行单元测试
 pytest tests/

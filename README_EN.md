@@ -64,7 +64,7 @@ qrcode-gen "Hello World" -o qr.png --size 300 --border 4
 ```python
 import qrcode_gen
 
-img = qrcode_gen.make_qr("https://example.com")
+img = qrcode_gen.generate("https://example.com", quiet=True)
 img.save("result.png")
 ```
 
@@ -93,7 +93,7 @@ venv\Scripts\activate
 # Linux / macOS
 source venv/bin/activate
 
-pip install -e ".[gui]"
+pip install -e ".[gui,test]"
 
 # run unit tests
 pytest tests/

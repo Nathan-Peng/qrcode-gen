@@ -1,12 +1,12 @@
 from __future__ import annotations
-import os
+import base64
 import shutil
 import sys
 from pathlib import Path
 from io import BytesIO
 from typing import Tuple
 import qrcode
-from PIL import Image, ImageColor
+from PIL import Image, ImageChops, ImageColor, ImageOps
 
 RGB = Tuple[int, int, int]
 STYLES_MAP = {
@@ -23,9 +23,12 @@ MAX_CHARS = 4296
 
 def parse_color(name: str) -> RGB:
     try:
-        return ImageColor.getrgb(name)
+        color = ImageColor.getrgb(name)
     except ValueError:
         raise ValueError(f"Invalid color '{name}'") from None
+    if len(color) != 3:
+        raise ValueError("Colors must be opaque RGB values")
+    return color
 
 
 def to_rgba(img: Image.Image) -> Image.Image:
@@ -76,15 +79,19 @@ def print_terminal_qr(img: Image.Image) -> None:
     sys.stdout.write("\n".join(buf) + "\n")
 
 
-def overlay_logo(qr_img: Image.Image, logo_path: str, ratio: float) -> Image.Image:
-    if not os.path.isfile(logo_path):
-        raise FileNotFoundError(f"Logo not found: {logo_path}")
-    logo = to_rgba(Image.open(logo_path))
-    size = int(qr_img.width * ratio)
-    logo = logo.resize((size, size), Image.LANCZOS)
+def overlay_logo(qr_img: Image.Image, logo_data: bytes, ratio: float) -> Image.Image:
+    with Image.open(BytesIO(logo_data)) as source:
+        logo = source.convert("RGBA")
+    size = max(1, int(qr_img.width * ratio))
+    logo.thumbnail((size, size), Image.LANCZOS)
     pad = 4
-    canvas = Image.new("RGBA", (size + pad * 2, size + pad * 2), (255, 255, 255, 255))
-    canvas.paste(logo, (pad, pad), logo)
+    canvas = Image.new(
+        "RGBA",
+        (size + pad * 2, size + pad * 2),
+        (255, 255, 255, 255),
+    )
+    logo_pos = ((size - logo.width) // 2 + pad, (size - logo.height) // 2 + pad)
+    canvas.paste(logo, logo_pos, logo)
     pos = ((qr_img.width - canvas.width) // 2, (qr_img.height - canvas.height) // 2)
     out = to_rgba(qr_img)
     out.paste(canvas, pos, canvas)
@@ -123,42 +130,100 @@ def render_image(
 
 def apply_transparency(img: Image.Image, back_rgb: RGB) -> Image.Image:
     img = to_rgba(img)
-    pixels = img.load()
-    target = (*back_rgb, 255)
-    w, h = img.size
-    for y in range(h):
-        for x in range(w):
-            if pixels[x, y] == target:
-                pixels[x, y] = (0, 0, 0, 0)
+    red, green, blue, alpha = img.split()
+    is_background = Image.new("L", img.size, 255)
+    for channel, background in zip((red, green, blue), back_rgb):
+        equal = channel.point(
+            [0 if value == background else 255 for value in range(256)]
+        )
+        is_background = ImageChops.multiply(is_background, equal)
+    img.putalpha(ImageChops.multiply(alpha, ImageOps.invert(is_background)))
     return img
 
 
-def save_svg(img: Image.Image, path: str, fill_rgb: RGB, back_rgb: RGB | None):
-    target_modules = 50
-    scale = max(1, img.width // target_modules)
-    small = img.resize((img.width // scale, img.height // scale), Image.NEAREST)
-    small = to_rgba(small)
-    w, h = small.size
+def save_svg(
+    qr: qrcode.QRCode,
+    path: str,
+    fill_rgb: RGB,
+    back_rgb: RGB | None,
+    style_key: str,
+    logo_data: bytes | None = None,
+    logo_ratio: float = DEFAULT_LOGO_RATIO,
+    box_size: int = 10,
+):
+    matrix = qr.get_matrix()
+    width = len(matrix)
     fill_hex = f"#{fill_rgb[0]:02x}{fill_rgb[1]:02x}{fill_rgb[2]:02x}"
-    back_color = (
-        "none"
+    back_hex = (
+        None
         if back_rgb is None
         else f"#{back_rgb[0]:02x}{back_rgb[1]:02x}{back_rgb[2]:02x}"
     )
     lines = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w*4}" height="{h*4}">'
+        f'<svg xmlns="http://www.w3.org/2000/svg" '
+        f'viewBox="0 0 {width} {width}" width="{width * 4}" '
+        f'height="{width * 4}">'
     ]
-    if back_color != "none":
-        lines.append(f'  <rect width="{w}" height="{h}" fill="{back_color}"/>')
-    rects = []
-    for y in range(h):
-        for x in range(w):
-            r, g, b, a = small.getpixel((x, y))
-            if a > 0 and not (back_rgb is not None and (r, g, b) == back_rgb):
-                rects.append(
-                    f'  <rect x="{x}" y="{y}" width="1" height="1" fill="{fill_hex}"/>'
-                )
-    lines.extend(rects)
+    if back_hex:
+        lines.append(f'<rect width="{width}" height="{width}" fill="{back_hex}"/>')
+    if style_key == "square":
+        paths = []
+        for y, row in enumerate(matrix):
+            x = 0
+            while x < width:
+                if not row[x]:
+                    x += 1
+                    continue
+                start = x
+                while x < width and row[x]:
+                    x += 1
+                paths.append(f"M{start} {y}h{x - start}v1h-{x - start}z")
+        lines.append(f'<path fill="{fill_hex}" d="{"".join(paths)}"/>')
+    else:
+        shapes = []
+        for y, row in enumerate(matrix):
+            for x, dark in enumerate(row):
+                if not dark:
+                    continue
+                if style_key == "rounded":
+                    shapes.append(
+                        f'<rect x="{x}" y="{y}" width="1" height="1" rx=".22"/>'
+                    )
+                elif style_key == "circle":
+                    shapes.append(f'<circle cx="{x + 0.5}" cy="{y + 0.5}" r=".5"/>')
+                elif style_key == "gapped-square":
+                    shapes.append(
+                        f'<rect x="{x + 0.1}" y="{y + 0.1}" width=".8" height=".8"/>'
+                    )
+                elif style_key == "vertical-bars":
+                    shapes.append(
+                        f'<rect x="{x + 0.25}" y="{y}" width=".5" height="1"/>'
+                    )
+                elif style_key == "horizontal-bars":
+                    shapes.append(
+                        f'<rect x="{x}" y="{y + 0.25}" width="1" height=".5"/>'
+                    )
+        lines.append(f'<g fill="{fill_hex}">{"".join(shapes)}</g>')
+    if logo_data:
+        with Image.open(BytesIO(logo_data)) as logo:
+            logo_format = (logo.format or "").upper()
+        mime_type = Image.MIME.get(logo_format)
+        if mime_type is None:
+            raise ValueError(f"Unsupported logo format for SVG: {logo_format}")
+        image_data = base64.b64encode(logo_data).decode("ascii")
+        logo_size = width * logo_ratio
+        pad = 4 / box_size
+        x = (width - logo_size - 2 * pad) / 2
+        y = (width - logo_size - 2 * pad) / 2
+        lines.append(
+            f'<rect x="{x}" y="{y}" width="{logo_size + 2 * pad}" '
+            f'height="{logo_size + 2 * pad}" fill="#ffffff"/>'
+        )
+        lines.append(
+            f'<image x="{x + pad}" y="{y + pad}" width="{logo_size}" '
+            f'height="{logo_size}" href="data:{mime_type};base64,{image_data}" '
+            'preserveAspectRatio="xMidYMid meet"/>'
+        )
     lines.append("</svg>")
     with open(path, "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
@@ -182,6 +247,18 @@ def generate(
     logo_ratio: float = DEFAULT_LOGO_RATIO,
     quiet: bool = False,
 ) -> Image.Image:
+    if not isinstance(data, str):
+        raise TypeError("data must be a string")
+    if not isinstance(box_size, int) or box_size < 1:
+        raise ValueError("box_size must be a positive integer")
+    if not isinstance(border, int) or border < 0:
+        raise ValueError("border must be a non-negative integer")
+    if style not in STYLES_MAP:
+        raise ValueError(f"Unsupported style '{style}'")
+    if not 0 < logo_ratio <= 0.3:
+        raise ValueError("logo_ratio must be greater than 0 and at most 0.3")
+    if len(data) > MAX_CHARS:
+        raise ValueError(f"data exceeds the maximum of {MAX_CHARS} characters")
     if output:
         fmt = guess_format(output)
         if not Path(output).suffix:
@@ -189,23 +266,38 @@ def generate(
     fill_rgb = parse_color(fill)
     transparent = back.lower() == "transparent"
     back_rgb = parse_color("white") if transparent else parse_color(back)
+    logo_data = None
+    if logo:
+        logo_path = Path(logo)
+        if not logo_path.is_file():
+            raise FileNotFoundError(f"Logo not found: {logo}")
+        logo_data = logo_path.read_bytes()
     if not quiet and output:
         print(f"Data: {shorten_text(data)} | Style: {style} | Size: {box_size}px")
     qr = build_qr(data, box_size, border)
     img = render_image(qr, fill_rgb, back_rgb, style)
     if transparent:
         img = apply_transparency(img, back_rgb)
-    if logo:
-        img = overlay_logo(img, logo, logo_ratio)
+    if logo_data:
+        img = overlay_logo(img, logo_data, logo_ratio)
     if output:
         fmt = guess_format(output)
         if fmt == "svg":
-            save_svg(img, output, fill_rgb, None if transparent else back_rgb)
+            save_svg(
+                qr,
+                output,
+                fill_rgb,
+                None if transparent else back_rgb,
+                style,
+                logo_data,
+                logo_ratio,
+                box_size,
+            )
         else:
             img.save(output)
         if not quiet:
             print(f"Saved to {output} ({img.width}×{img.height})")
-    else:
+    elif not quiet:
         print_terminal_qr(img)
     return img
 

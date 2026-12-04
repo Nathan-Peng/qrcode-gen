@@ -2,6 +2,7 @@ from __future__ import annotations
 import argparse
 import sys
 from .core import generate, read_stdin, STYLES_MAP, MAX_CHARS
+from . import __version__
 
 
 def main(argv=None):
@@ -28,12 +29,18 @@ Styles: {style_list}
     parser.add_argument("--border", type=int, default=2, help="Border module count")
     parser.add_argument("--style", default="square", choices=list(STYLES_MAP.keys()))
     parser.add_argument("--logo", help="Center logo image path")
-    parser.add_argument("-r", "--logo-ratio", type=float, default=0.22)
+    parser.add_argument(
+        "-r",
+        "--logo-ratio",
+        type=float,
+        default=0.22,
+        help="Logo width ratio (0 < ratio <= 0.3)",
+    )
     parser.add_argument("-q", "--quiet", action="store_true")
-    parser.add_argument("--version", action="version", version="0.4.3")
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     parser.add_argument("--list-styles", action="store_true")
 
-    raw_args = argv or sys.argv[1:]
+    raw_args = sys.argv[1:] if argv is None else argv
     if "--list-styles" in raw_args:
         print("Available styles:")
         for k in STYLES_MAP:
