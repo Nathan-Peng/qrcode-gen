@@ -5,9 +5,16 @@ import sys
 from io import BytesIO
 from pathlib import Path
 from typing import Tuple
-import qrcode
-from PIL import Image, ImageColor
-from .core import generate, parse_color, save_svg, pil_to_qpixmap, MAX_CHARS
+from . import __version__
+from .core import (
+    MAX_CHARS,
+    build_qr,
+    generate,
+    overlay_logo,
+    parse_color,
+    pil_to_qpixmap,
+    save_svg,
+)
 
 # Lazy Qt import
 try:
@@ -60,7 +67,7 @@ else:
         "横线 (horizontal-bars)": "horizontal-bars",
     }
     APP_NAME = "QR 码生成器"
-    APP_VERSION = "4.3"
+    APP_VERSION = __version__
     ORG_NAME = "QRGen"
     DEFAULTS = {
         "fill": "#cdd6f4",
@@ -173,7 +180,7 @@ QToolTip { background:#eff1f5; color:#4c4f69; border:1px solid #ccd0da; padding:
                 self,
                 "选择Logo",
                 "",
-                "Images (*.png *.jpg *.jpeg *.bmp *.gif *.webp *.svg)",
+                "Images (*.png *.jpg *.jpeg *.bmp *.gif *.webp)",
             )
             if path:
                 self._load(path)
@@ -583,22 +590,7 @@ QToolTip { background:#eff1f5; color:#4c4f69; border:1px solid #ccd0da; padding:
                     quiet=True,
                 )
                 if self._logo_bytes:
-                    from PIL import Image
-
-                    buf = BytesIO(self._logo_bytes)
-                    logo_img = Image.open(buf)
-                    size = int(img.width * logo_ratio)
-                    logo_img = logo_img.resize((size, size), Image.LANCZOS)
-                    pad = 4
-                    canvas = Image.new(
-                        "RGBA", (size + pad * 2, size + pad * 2), (255, 255, 255, 255)
-                    )
-                    canvas.paste(logo_img, (pad, pad), logo_img)
-                    pos = (
-                        (img.width - canvas.width) // 2,
-                        (img.height - canvas.width) // 2,
-                    )
-                    img.paste(canvas, pos, canvas)
+                    img = overlay_logo(img, self._logo_bytes, logo_ratio)
                 self._current_img = img
                 pix = pil_to_qpixmap(img, 420)
                 self._preview.setPixmap(pix)
@@ -658,7 +650,18 @@ QToolTip { background:#eff1f5; color:#4c4f69; border:1px solid #ccd0da; padding:
             transp = self._chk_trans.isChecked()
             back_rgb = None if transp else parse_color(self._btn_back.color)
             try:
-                save_svg(self._current_img, path, fill_rgb, back_rgb)
+                text = self._input.text().strip()
+                box_size = self._spn_size.value()
+                save_svg(
+                    build_qr(text, box_size, self._spn_border.value()),
+                    path,
+                    fill_rgb,
+                    back_rgb,
+                    STYLES_UI[self._style_combo.currentText()],
+                    self._logo_bytes,
+                    self._sld_logo.value() / 100,
+                    box_size,
+                )
                 self._status.showMessage(f"SVG导出成功 {path}")
             except Exception as e:
                 QMessageBox.critical(self, "导出失败", str(e))
@@ -693,22 +696,6 @@ QToolTip { background:#eff1f5; color:#4c4f69; border:1px solid #ccd0da; padding:
         win = MainWindow()
         win.show()
         sys.exit(app.exec())
-
-
-# 内部真正启动GUI的函数（仅Qt导入成功时定义）
-def _run_app():
-    app = QApplication(sys.argv)
-    app.setApplicationName(APP_NAME)
-    app.setApplicationVersion(APP_VERSION)
-    app.setOrganizationName(ORG_NAME)
-    win = MainWindow()
-    win.show()
-    sys.exit(app.exec())
-
-
-# 对外统一入口
-def main_gui():
-    _run_app()
 
 
 if __name__ == "__main__":
