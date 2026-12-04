@@ -1,4 +1,4 @@
-# qrcode‑gen
+# qrcode-gen
 
 <p align="center">
   <a href="https://pypi.org/project/qrcode-gen/" target="_blank">
@@ -8,10 +8,9 @@
     <img src="https://img.shields.io/pypi/pyversions/qrcode-gen?style=for-the-badge" alt="Python Version">
   </a>
   <a href="LICENSE" target="_blank">
-    <img src="https://img.shields.io/github/license/Nathan-Peng/qrcode‑gen?style=for-the-badge" alt="License">
+    <img src="https://img.shields.io/github/license/Nathan-Peng/qrcode-gen?style=for-the-badge" alt="License">
   </a>
-  <a href="https://test.pypi.org/project/qrcode-gen/" target="_blank">
-  </a>
+  <a href="https://test.pypi.org/project/qrcode-gen/" target="_blank">TestPyPI</a>
 </p>
 
 ## [简体中文](https://github.com/Nathan-Peng/qrcode-gen/blob/main/README.md) | English
@@ -56,7 +55,8 @@ qrcode-gen "https://example.com" -o output.png
 Advanced options
 
 ```bash
-qrcode-gen "Hello World" -o qr.png --size 300 --border 4
+# 8 pixels per QR module, with a four-module quiet zone
+qrcode-gen "Hello World" -o qr.png --size 8 --border 4
 ```
 
 ### Use as Python library
@@ -108,10 +108,29 @@ twine check dist/*
 twine upload --repository testpypi dist/*
 ```
 
+After uploading, install the TestPyPI package and check its version and CLI:
+
+```bash
+python -m pip install --index-url https://test.pypi.org/simple/ \
+  --extra-index-url https://pypi.org/simple/ "qrcode-gen==<version>"
+qrcode-gen --version
+```
+
+### Automated publishing to PyPI
+
+After the PyPI publishing workflow is merged, publishing a GitHub Release triggers
+the release automation. The release tag must match the version in `pyproject.toml`
+using the `v<version>` format (for example, `v0.1.0a1`). The workflow runs tests,
+builds and validates the distributions, and publishes to PyPI using Trusted
+Publishing only if those checks pass.
+
+For the first release, configure a Trusted Publisher in the PyPI project settings
+with GitHub owner `Nathan-Peng`, repository `qrcode-gen`, workflow file
+`publish-pypi.yml`, and environment `pypi`. No PyPI API token is needed.
+
 ## 📝 Release Notes
 
-> ⚠️ PyPI release versions cannot be overwritten. Bump version number after every code change.
-> Always test your package completely on TestPyPI before publishing to official PyPI.
+> ⚠️ PyPI release versions cannot be reused. Test the distribution on TestPyPI before publishing, and use a new version for each release.
 
 ## 📄 License
 
