@@ -102,7 +102,20 @@ pip install -e ".[gui,test]"
 pytest tests/
 ```
 
+GitHub Actions 会在 Linux 和 Windows / Python 3.9、3.12 上运行测试，并在 Windows 上
+额外执行 PowerShell 构建脚本（跳过上传）。
+
 ### TestPyPI 打包测试流程
+
+Windows PowerShell 可运行以下脚本，默认会构建、检查并上传到 TestPyPI；
+加 `-SkipUpload` 可只构建和检查：
+
+```powershell
+python -m pip install -U build twine
+# 二选一：上传，或只构建和检查
+.\build_testpypi.ps1
+.\build_testpypi.ps1 -SkipUpload
+```
 
 ```bash
 pip install -U build twine
