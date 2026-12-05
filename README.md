@@ -114,8 +114,9 @@ twine upload --repository testpypi dist/*
 上传后可从 TestPyPI 安装并检查版本与 CLI：
 
 ```bash
-python -m pip install --index-url https://test.pypi.org/simple/ \
-  --extra-index-url https://pypi.org/simple/ "qrcode-gen==<version>"
+python -m pip install "qrcode[pil]>=7.4.0" "Pillow>=10.0.0"
+python -m pip install --no-deps --index-url https://test.pypi.org/simple/ \
+  "qrcode-gen==<version>"
 qrcode-gen --version
 ```
 
@@ -125,9 +126,10 @@ qrcode-gen --version
 `pyproject.toml` 中的版本一致，格式为 `v<version>`（例如 `v0.1.0a1`）。工作流会先运行
 测试、构建并检查发行包，全部通过后才通过 Trusted Publishing 发布到 PyPI。
 
-首次使用前，在 PyPI 项目设置中添加 Trusted Publisher，指定 GitHub 组织
-`Nathan-Peng`、仓库 `qrcode-gen`、workflow 文件 `publish-pypi.yml` 和 environment `pypi`。
-无需创建或保存 PyPI API token。
+首次发布前，在 PyPI 账户的 Publishing 设置中添加 pending publisher，项目名填
+`qrcode-gen`，并指定 GitHub 组织 `Nathan-Peng`、仓库 `qrcode-gen`、workflow 文件
+`publish-pypi.yml` 和 environment `pypi`。首次成功发布后，pending publisher 会转为正式
+publisher。无需创建或保存 PyPI API token。
 
 ## 📝 发布提示
 

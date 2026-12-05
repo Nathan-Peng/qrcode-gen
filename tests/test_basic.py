@@ -19,6 +19,7 @@ def test_quiet_mode_suppresses_terminal_preview(capsys):
 def test_transparent_background_clears_background_pixels():
     img = generate("transparent", back="transparent", quiet=True)
     assert img.getpixel((0, 0))[3] == 0
+    assert img.getchannel("A").getextrema() == (0, 255)
 
 
 def test_file_output(tmp_path):
