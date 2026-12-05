@@ -88,8 +88,10 @@ git clone https://github.com/Nathan-Peng/qrcode-gen.git
 cd qrcode-gen
 
 python -m venv venv
-# Windows
-venv\Scripts\activate
+# Windows Command Prompt
+venv\Scripts\activate.bat
+# Windows PowerShell
+.\venv\Scripts\Activate.ps1
 # Linux / macOS
 source venv/bin/activate
 

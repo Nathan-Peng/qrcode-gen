@@ -90,8 +90,10 @@ cd qrcode-gen
 
 # 创建虚拟环境，安装开发依赖
 python -m venv venv
-# Windows
-venv\Scripts\activate
+# Windows Command Prompt
+venv\Scripts\activate.bat
+# Windows PowerShell
+.\venv\Scripts\Activate.ps1
 # Linux/macOS
 source venv/bin/activate
 
