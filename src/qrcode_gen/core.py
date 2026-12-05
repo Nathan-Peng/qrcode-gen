@@ -294,7 +294,11 @@ def generate(
                 box_size,
             )
         else:
-            img.save(output)
+            image_to_save = img
+            if fmt in ("jpg", "jpeg") and img.mode == "RGBA":
+                image_to_save = Image.new("RGB", img.size, back_rgb)
+                image_to_save.paste(img, mask=img.getchannel("A"))
+            image_to_save.save(output)
         if not quiet:
             print(f"Saved to {output} ({img.width}×{img.height})")
     elif not quiet:

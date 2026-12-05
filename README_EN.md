@@ -88,8 +88,10 @@ git clone https://github.com/Nathan-Peng/qrcode-gen.git
 cd qrcode-gen
 
 python -m venv venv
-# Windows
-venv\Scripts\activate
+# Windows Command Prompt
+venv\Scripts\activate.bat
+# Windows PowerShell
+.\venv\Scripts\Activate.ps1
 # Linux / macOS
 source venv/bin/activate
 
@@ -99,7 +101,20 @@ pip install -e ".[gui,test]"
 pytest tests/
 ```
 
+GitHub Actions runs tests on Linux and Windows with Python 3.9 and 3.12. The
+Windows job also executes the PowerShell build script without uploading.
+
 ### TestPyPI release workflow
+
+On Windows PowerShell, run the script below to build, validate and upload to TestPyPI.
+Pass `-SkipUpload` to build and validate only:
+
+```powershell
+python -m pip install -U build twine
+# Choose one: upload, or build and validate only
+.\build_testpypi.ps1
+.\build_testpypi.ps1 -SkipUpload
+```
 
 ```bash
 pip install -U build twine
