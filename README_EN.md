@@ -111,8 +111,9 @@ twine upload --repository testpypi dist/*
 After uploading, install the TestPyPI package and check its version and CLI:
 
 ```bash
-python -m pip install --index-url https://test.pypi.org/simple/ \
-  --extra-index-url https://pypi.org/simple/ "qrcode-gen==<version>"
+python -m pip install "qrcode[pil]>=7.4.0" "Pillow>=10.0.0"
+python -m pip install --no-deps --index-url https://test.pypi.org/simple/ \
+  "qrcode-gen==<version>"
 qrcode-gen --version
 ```
 
@@ -124,9 +125,11 @@ using the `v<version>` format (for example, `v0.1.0a1`). The workflow runs tests
 builds and validates the distributions, and publishes to PyPI using Trusted
 Publishing only if those checks pass.
 
-For the first release, configure a Trusted Publisher in the PyPI project settings
-with GitHub owner `Nathan-Peng`, repository `qrcode-gen`, workflow file
-`publish-pypi.yml`, and environment `pypi`. No PyPI API token is needed.
+Before the first release, add a pending publisher under your PyPI account's
+Publishing settings. Set the project name to `qrcode-gen`, GitHub owner to
+`Nathan-Peng`, repository to `qrcode-gen`, workflow file to `publish-pypi.yml`,
+and environment to `pypi`. The pending publisher becomes a regular publisher
+after the first successful upload. No PyPI API token is needed.
 
 ## 📝 Release Notes
 

@@ -6,7 +6,7 @@ from pathlib import Path
 from io import BytesIO
 from typing import Tuple
 import qrcode
-from PIL import Image, ImageChops, ImageColor, ImageOps
+from PIL import Image, ImageChops, ImageColor
 
 RGB = Tuple[int, int, int]
 STYLES_MAP = {
@@ -137,7 +137,7 @@ def apply_transparency(img: Image.Image, back_rgb: RGB) -> Image.Image:
             [0 if value == background else 255 for value in range(256)]
         )
         is_background = ImageChops.multiply(is_background, equal)
-    img.putalpha(ImageChops.multiply(alpha, ImageOps.invert(is_background)))
+    img.putalpha(ImageChops.multiply(alpha, is_background))
     return img
 
 
