@@ -42,6 +42,15 @@ def test_cli_rejects_content_over_limit(capsys):
     assert f"Max {MAX_CHARS} chars" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("data", ["x" * 1800, "中" * 600])
+def test_cli_reports_qr_capacity_overflow(data, capsys):
+    with pytest.raises(SystemExit) as exc_info:
+        main([data, "--quiet"])
+
+    assert exc_info.value.code == 1
+    assert "maximum QR code capacity" in capsys.readouterr().err
+
+
 def test_cli_reports_generation_errors(capsys, tmp_path):
     missing_logo = tmp_path / "missing.png"
 
