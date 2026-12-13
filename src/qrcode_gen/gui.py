@@ -5,6 +5,7 @@ import sys
 from io import BytesIO
 from pathlib import Path
 from typing import Tuple
+from PIL import Image
 from . import __version__
 from .core import (
     MAX_CHARS,
@@ -632,7 +633,10 @@ QToolTip { background:#eff1f5; color:#4c4f69; border:1px solid #ccd0da; padding:
                     bg = Image.new("RGB", img_save.size, (255, 255, 255))
                     bg.paste(img_save, mask=img_save.split()[-1])
                     img_save = bg
-                img_save.save(path, format=save_fmt.upper())
+                format_name = (
+                    "JPEG" if save_fmt in ("jpg", "jpeg") else save_fmt.upper()
+                )
+                img_save.save(path, format=format_name)
                 self._status.showMessage(f"导出成功 {path}")
             except Exception as e:
                 QMessageBox.critical(self, "导出失败", str(e))

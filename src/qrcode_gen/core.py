@@ -6,6 +6,7 @@ from pathlib import Path
 from io import BytesIO
 from typing import Tuple
 import qrcode
+from qrcode.exceptions import DataOverflowError
 from PIL import Image, ImageChops, ImageColor
 
 RGB = Tuple[int, int, int]
@@ -106,7 +107,14 @@ def build_qr(data: str, box_size: int, border: int) -> qrcode.QRCode:
         border=border,
     )
     qr.add_data(data)
-    qr.make(fit=True)
+    try:
+        qr.make(fit=True)
+    except DataOverflowError:
+        raise ValueError("data exceeds the maximum QR code capacity") from None
+    except ValueError as exc:
+        if "Invalid version (was 41, expected 1 to 40)" not in str(exc):
+            raise
+        raise ValueError("data exceeds the maximum QR code capacity") from None
     return qr
 
 
@@ -114,7 +122,7 @@ def render_image(
     qr: qrcode.QRCode, fill: RGB, back: RGB, style_key: str
 ) -> Image.Image:
     if style_key == "square":
-        return qr.make_image(fill_color=fill, back_color=back)
+        return qr.make_image(fill_color=fill, back_color=back).get_image()
     from qrcode.image.styledpil import StyledPilImage
     from qrcode.image.styles.colormasks import SolidFillColorMask
     from qrcode.image.styles.moduledrawers import pil as drawers
@@ -125,7 +133,7 @@ def render_image(
         image_factory=StyledPilImage,
         module_drawer=drawer_cls(),
         color_mask=SolidFillColorMask(front_color=fill, back_color=back),
-    )
+    ).get_image()
 
 
 def apply_transparency(img: Image.Image, back_rgb: RGB) -> Image.Image:

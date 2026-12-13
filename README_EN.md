@@ -101,19 +101,27 @@ pip install -e ".[gui,test]"
 pytest tests/
 ```
 
-GitHub Actions runs tests on Linux and Windows with Python 3.9 and 3.12. The
-Windows job also executes the PowerShell build script without uploading.
+GitHub Actions tests Python 3.9–3.12 on Linux and Windows, with an additional
+macOS/Python 3.12 compatibility run. A separate Qt offscreen job runs GUI tests.
+The Windows job also runs both packaging scripts in build-and-check-only mode;
+CI never uploads distributions.
 
 ### TestPyPI release workflow
 
 On Windows PowerShell, run the script below to build, validate and upload to TestPyPI.
-Pass `-SkipUpload` to build and validate only:
+Pass `-SkipUpload` to build and validate only. PowerShell can also invoke the `.bat` script:
 
 ```powershell
 python -m pip install -U build twine
 # Choose one: upload, or build and validate only
 .\build_testpypi.ps1
 .\build_testpypi.ps1 -SkipUpload
+```
+
+```bat
+python -m pip install -U build twine
+build_testpypi.bat
+build_testpypi.bat -SkipUpload
 ```
 
 ```bash

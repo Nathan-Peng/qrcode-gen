@@ -35,8 +35,10 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 $distributions = @(Get-ChildItem -LiteralPath $distPath -File)
-if ($distributions.Count -eq 0) {
-    throw "The build completed without creating distribution files."
+if ($distributions.Count -lt 2 -or
+    -not ($distributions.Name -like "*.whl") -or
+    -not ($distributions.Name -like "*.tar.gz")) {
+    throw "The build must create both a wheel and a source distribution."
 }
 
 & python -m twine check $distributions.FullName

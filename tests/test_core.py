@@ -39,9 +39,21 @@ def test_generate_rejects_content_over_limit():
         generate("x" * (MAX_CHARS + 1), quiet=True)
 
 
+@pytest.mark.parametrize("data", ["x" * 1800, "中" * 600])
+def test_generate_reports_qr_capacity_overflow(data):
+    with pytest.raises(ValueError, match="maximum QR code capacity"):
+        generate(data, quiet=True)
+
+
 def test_generate_rejects_missing_logo(tmp_path):
     with pytest.raises(FileNotFoundError, match="Logo not found"):
         generate("content", logo=str(tmp_path / "missing.png"), quiet=True)
+
+
+def test_generate_supports_multilingual_content():
+    image = generate("你好, Καλημέρα, مرحبا", quiet=True)
+
+    assert image.width == image.height
 
 
 def test_generate_preserves_background_and_foreground_colors():
@@ -56,6 +68,14 @@ def test_generate_preserves_background_and_foreground_colors():
     colors = image.getcolors(image.width * image.height)
     assert colors is not None
     assert any(color == (18, 52, 86) for _, color in colors)
+
+
+@pytest.mark.parametrize("style", list(STYLES_MAP))
+def test_generate_supports_all_raster_styles(style):
+    image = generate("raster style", style=style, quiet=True)
+
+    assert image.width == image.height
+    assert image.width > 0
 
 
 @pytest.mark.parametrize("style", list(STYLES_MAP))
@@ -84,6 +104,15 @@ def test_svg_embeds_logo_bytes(tmp_path):
     assert base64.b64decode(encoded_logo) == logo_path.read_bytes()
 
 
+def test_transparent_svg_omits_background_rectangle(tmp_path):
+    output = tmp_path / "transparent.svg"
+
+    generate("transparent svg", output=str(output), back="transparent", quiet=True)
+
+    root = ET.parse(output).getroot()
+    assert root.find("{http://www.w3.org/2000/svg}rect") is None
+
+
 def test_jpeg_output_converts_transparency_to_rgb(tmp_path):
     output = tmp_path / "qr.jpg"
 
@@ -93,3 +122,16 @@ def test_jpeg_output_converts_transparency_to_rgb(tmp_path):
     with Image.open(output) as saved:
         assert saved.format == "JPEG"
         assert saved.mode == "RGB"
+
+
+@pytest.mark.parametrize(
+    ("extension", "expected_format"),
+    [(".png", "PNG"), (".bmp", "BMP"), (".webp", "WEBP")],
+)
+def test_generate_saves_supported_raster_formats(tmp_path, extension, expected_format):
+    output = tmp_path / f"qr{extension}"
+
+    generate("format output", output=str(output), quiet=True)
+
+    with Image.open(output) as saved:
+        assert saved.format == expected_format
